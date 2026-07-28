@@ -1,0 +1,27 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+pymupdf
+Pillow
+python-docx
+reportlab
+arabic-reshaper
+python-bidi
+jinja2
+
+# Offline OCR engine (replaces google-genai + paddleocr/paddlepaddle).
+# Works fully offline at runtime, supports Arabic, English and mixed
+# Arabic/English documents with automatic language detection.
+#
+# transformers is pinned <4.52 on purpose: starting with 4.52.0,
+# transformers replaced the internal `is_composition` check in
+# PretrainedConfig.to_diff_dict() with `has_no_defaults_at_init`.
+# surya-ocr==0.13.1's SuryaOCRConfig only sets `is_composition = True`
+# (the old flag), so on transformers>=4.52 that guard is no longer
+# honored and to_diff_dict() unconditionally calls SuryaOCRConfig()
+# with no arguments, which crashes with KeyError: 'encoder' the first
+# time the config object is printed/logged (e.g. during warmup()).
+# Keep this pin until surya-ocr ships a fix for newer transformers.
+surya-ocr==0.13.1
+transformers>=4.41.0,<4.52.0

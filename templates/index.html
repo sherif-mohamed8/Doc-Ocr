@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DocOCR — Offline AI-Powered OCR</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+  </div>
+
+  <main class="app-shell">
+    <div class="card" id="mainCard">
+
+      <header class="card-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true"><i class="fa-solid fa-file-magnifying-glass"></i></div>
+          <h1>DocOCR</h1>
+        </div>
+        <p class="subtitle">Offline AI-powered OCR for Images, PDF, DOCX and TXT files</p>
+      </header>
+
+      <form id="ocrForm" novalidate>
+
+        <section class="upload-section" id="uploadSection">
+          <label for="fileInput" class="dropzone" id="dropzone" tabindex="0">
+            <input type="file" id="fileInput" name="file" accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" hidden />
+
+            <div class="dropzone-content" id="dropzoneContent">
+              <div class="upload-icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+              <p class="dz-title">Drag &amp; Drop your file</p>
+              <p class="dz-sub">or click to browse</p>
+              <div class="format-badges" aria-label="Supported formats">
+                <span>PDF</span><span>PNG</span><span>JPG</span><span>JPEG</span><span>DOCX</span><span>TXT</span>
+              </div>
+            </div>
+
+            <div class="file-selected" id="fileSelected" hidden>
+              <i class="fa-solid fa-file-circle-check" aria-hidden="true"></i>
+              <div class="file-selected-text">
+                <span class="file-name" id="fileName"></span>
+                <span class="file-hint">Ready to extract</span>
+              </div>
+            </div>
+          </label>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary" id="extractBtn" disabled>
+              <span class="btn-label"><i class="fa-solid fa-wand-magic-sparkles"></i> Extract Text</span>
+              <span class="btn-spinner" hidden><i class="fa-solid fa-spinner fa-spin"></i> Processing…</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="clearBtn">
+              <i class="fa-solid fa-rotate-left"></i> Clear
+            </button>
+          </div>
+        </section>
+
+      </form>
+
+      <section class="processing" id="processingSection" hidden aria-live="polite">
+        <div class="spinner-ring" aria-hidden="true"></div>
+        <p class="processing-text">Processing your document…</p>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </section>
+
+      <section class="error-box" id="errorSection" hidden role="alert">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <span id="errorMessage"></span>
+      </section>
+
+      <section class="results" id="resultsSection" hidden>
+
+        <div class="results-meta" id="resultsMeta"></div>
+
+        <div class="editor-panel">
+          <div class="editor-toolbar">
+            <span class="editor-dots" aria-hidden="true">
+              <span class="editor-dot red"></span><span class="editor-dot yellow"></span><span class="editor-dot green"></span>
+            </span>
+            <span class="editor-title">Extracted Text</span>
+            <button type="button" class="copy-btn" id="copyBtn">
+              <i class="fa-solid fa-copy" aria-hidden="true"></i> <span id="copyLabel">Copy</span>
+            </button>
+          </div>
+          <pre class="editor-body" id="extractedText"></pre>
+        </div>
+
+        <div class="downloads">
+          <a class="download-card" id="downloadTxt" href="#" download>
+            <span class="download-icon"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
+            <span class="download-label">Download TXT</span>
+            <i class="fa-solid fa-arrow-down download-arrow" aria-hidden="true"></i>
+          </a>
+          <a class="download-card" id="downloadPdf" href="#" download>
+            <span class="download-icon pdf"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></span>
+            <span class="download-label">Download PDF</span>
+            <i class="fa-solid fa-arrow-down download-arrow" aria-hidden="true"></i>
+          </a>
+        </div>
+
+      </section>
+
+    </div>
+
+    <p class="footnote">Runs fully offline — no files leave this server.</p>
+  </main>
+
+<script>
+(function () {
+  "use strict";
+
+  const form = document.getElementById("ocrForm");
+  const fileInput = document.getElementById("fileInput");
+  const dropzone = document.getElementById("dropzone");
+  const dropzoneContent = document.getElementById("dropzoneContent");
+  const fileSelected = document.getElementById("fileSelected");
+  const fileNameEl = document.getElementById("fileName");
+
+  const extractBtn = document.getElementById("extractBtn");
+  const clearBtn = document.getElementById("clearBtn");
+
+  const uploadSection = document.getElementById("uploadSection");
+  const processingSection = document.getElementById("processingSection");
+  const errorSection = document.getElementById("errorSection");
+  const errorMessage = document.getElementById("errorMessage");
+  const resultsSection = document.getElementById("resultsSection");
+  const resultsMeta = document.getElementById("resultsMeta");
+  const extractedText = document.getElementById("extractedText");
+  const progressFill = document.getElementById("progressFill");
+
+  const downloadTxt = document.getElementById("downloadTxt");
+  const downloadPdf = document.getElementById("downloadPdf");
+
+  const copyBtn = document.getElementById("copyBtn");
+  const copyLabel = document.getElementById("copyLabel");
+
+  let progressTimer = null;
+
+  function setFile(file) {
+    if (!file) return;
+    fileNameEl.textContent = file.name;
+    dropzoneContent.hidden = true;
+    fileSelected.hidden = false;
+    extractBtn.disabled = false;
+    hideError();
+  }
+
+  function resetAll() {
+    form.reset();
+    dropzoneContent.hidden = false;
+    fileSelected.hidden = true;
+    extractBtn.disabled = true;
+    hideError();
+    resultsSection.hidden = true;
+    processingSection.hidden = true;
+    setLoading(false);
+  }
+
+  function hideError() {
+    errorSection.hidden = true;
+    errorMessage.textContent = "";
+  }
+
+  function showError(message) {
+    errorSection.hidden = false;
+    errorMessage.textContent = message;
+  }
+
+  function setLoading(isLoading) {
+    const label = extractBtn.querySelector(".btn-label");
+    const spinner = extractBtn.querySelector(".btn-spinner");
+    extractBtn.disabled = isLoading || !fileInput.files.length;
+    clearBtn.disabled = isLoading;
+    label.hidden = isLoading;
+    spinner.hidden = !isLoading;
+  }
+
+  function startProgress() {
+    let value = 0;
+    progressFill.style.width = "0%";
+    clearInterval(progressTimer);
+    progressTimer = setInterval(() => {
+      value = value >= 90 ? 90 : value + (90 - value) * 0.08 + 1;
+      progressFill.style.width = Math.min(value, 90) + "%";
+    }, 250);
+  }
+
+  function finishProgress() {
+    clearInterval(progressTimer);
+    progressFill.style.width = "100%";
+  }
+
+  // ---- Drag & drop ----
+  ["dragenter", "dragover"].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.add("dragover");
+    })
+  );
+
+  ["dragleave", "drop"].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.remove("dragover");
+    })
+  );
+
+  dropzone.addEventListener("drop", (e) => {
+    const dt = e.dataTransfer;
+    if (dt && dt.files && dt.files.length) {
+      fileInput.files = dt.files;
+      setFile(dt.files[0]);
+    }
+  });
+
+  dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files.length) setFile(fileInput.files[0]);
+  });
+
+  clearBtn.addEventListener("click", resetAll);
+
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(extractedText.textContent);
+      copyLabel.textContent = "Copied!";
+      setTimeout(() => (copyLabel.textContent = "Copy"), 1800);
+    } catch (err) {
+      copyLabel.textContent = "Failed";
+      setTimeout(() => (copyLabel.textContent = "Copy"), 1800);
+    }
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    if (!fileInput.files.length) {
+      showError("Please choose a file first.");
+      return;
+    }
+
+    hideError();
+    resultsSection.hidden = true;
+    processingSection.hidden = false;
+    setLoading(true);
+    startProgress();
+
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    try {
+      const response = await fetch("/ocr", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Something went wrong while processing the file.");
+      }
+
+      finishProgress();
+
+      resultsMeta.innerHTML = `
+        <span class="meta-pill"><i class="fa-solid fa-file"></i> ${escapeHtml(data.filename)}</span>
+        <span class="meta-pill"><i class="fa-solid fa-layer-group"></i> ${data.pages} page${data.pages === 1 ? "" : "s"}</span>
+        <span class="meta-pill success"><i class="fa-solid fa-check"></i> ${data.processed_pages} processed</span>
+        ${data.failed_pages > 0 ? `<span class="meta-pill danger"><i class="fa-solid fa-xmark"></i> ${data.failed_pages} failed</span>` : ""}
+        <span class="meta-pill"><i class="fa-regular fa-clock"></i> ${data.execution_time}s</span>
+      `;
+
+      extractedText.textContent = data.text;
+      downloadTxt.href = data.downloads.txt;
+      downloadPdf.href = data.downloads.pdf;
+
+      setTimeout(() => {
+        processingSection.hidden = true;
+        resultsSection.hidden = false;
+      }, 350);
+
+    } catch (err) {
+      clearInterval(progressTimer);
+      processingSection.hidden = true;
+      showError(err.message || "Unexpected error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+})();
+</script>
+
+</body>
+</html>
