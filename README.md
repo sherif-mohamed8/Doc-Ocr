@@ -69,9 +69,6 @@ flowchart TD
 
 ---
 
-## Screenshots
-
-> Screenshots are not included in this repository. Add your own captures below.
 
 **Home Page**
 `![Home Page](docs/screenshots/home.png)`
@@ -324,5 +321,5 @@ License not specified.
 
 **Developed by Sherif Mohamed**
 
-- GitHub: [your-github-profile](https://github.com/your-github-profile)
-- LinkedIn: [your-linkedin-profile](https://www.linkedin.com/in/your-linkedin-profile)
+- GitHub: [your-github-profile](https://github.com/sherif-mohamed8)
+- LinkedIn: [your-linkedin-profile](www.linkedin.com/in/sherif-mohamed8)
