@@ -322,5 +322,4 @@ License not specified.
 **Developed by Sherif Mohamed**
 
 - GitHub: [your-github-profile](https://github.com/sherif-mohamed8)
-- LinkedIn: [your-linkedin-profile](www.linkedin.com/in/
-sherif-mohamed8)
+- LinkedIn: [your-linkedin-profile](https://www.linkedin.com/in/sherif-mohamed8/)
